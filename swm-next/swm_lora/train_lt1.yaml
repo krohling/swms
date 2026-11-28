@@ -1,12 +1,15 @@
 # LangTable run lt1 (Kevin 2026-11-25/26): exp6a's recipe on the first
-# LangTable training set, lt_v1 batches 0-4 = 13,500 episodes (2,700 per task,
+# LangTable training set, lt_v1 batches 0-4 = 13,446 episodes (2,700 per task,
+# 2,646 for yellow star to blue cube: one unit of 54 is left out, see below;
 # five tasks in equal shares, one model), from datagen_lt.py: per decision the
 # task's base policy proposes 8 chunks on the eval's temperature ladder, one
 # is picked uniformly and labeled by the Qwen judge at lookahead 16.
 #
 # Changes vs train_exp6a.yaml, nothing else:
 #   action_dim       2 (planar end-effector deltas)
-#   h5_paths         the 250 unit files (50 of batch 0, 200 of batches 1-4)
+#   h5_paths         the 249 unit files (50 of batch 0, 199 of batches 1-4;
+#                    b2_yellow_star_blue_cube_c0 stopped twice on the restore
+#                    check with identical numbers and was never finished)
 #   action_range     replaces diffusion_ckpt: one range for the five tasks'
 #                    policies (the union of their action stats)
 #   fixed_val_split  54 held-out episodes per task of batch 0 (make_lt_split.py)
