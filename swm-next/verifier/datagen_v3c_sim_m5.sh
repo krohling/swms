@@ -22,7 +22,7 @@ for B in $BATCHES; do
       nice -n 10 ../swms/.venv/bin/python swm-next/verifier/datagen_v3c_sim.py \
         --config swm-next/configs/datagen_v3c_cpu.yaml --episodes $SH \
         --seed-start $s --out datasets_swm/v3c_sim/s$B/sim_$s.h5 2>&1 \
-        | grep -E "^\[|^SIM_DONE|Error|Traceback|assert"
+        | grep --line-buffered -E "^\[|^SIM_DONE|Error|Traceback|assert"
       [ -f datasets_swm/v3c_sim/s$B/sim_$s.h5 ] || { echo "SIM_WORKER_${J}_FAILED shard $s"; exit 1; }
     fi
     i=$((i + 1)); s=$((s + SH))

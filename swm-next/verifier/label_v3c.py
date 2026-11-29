@@ -61,8 +61,8 @@ def label_shard(judge, path, out, batch, device, model_id):
             o += n
         h.attrs.update(dict(
             questions=json.dumps(qs), host=socket.gethostname(),
-            device=device, torch=torch.__version__,
-            transformers=transformers.__version__, model_id=model_id,
+            device=device, torch=str(torch.__version__),
+            transformers=str(transformers.__version__), model_id=model_id,
             shard=os.path.basename(path), n_episodes=len(eps),
             label_complete=True))
     os.replace(part, out)
