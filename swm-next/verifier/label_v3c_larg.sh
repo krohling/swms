@@ -1,7 +1,7 @@
 #!/bin/bash
 # v3c split run, step 2 on a LARG box (Kevin 2026-11-29): label_v3c.py on ONE
 # GPU, pinned by UUID, niced, in tmux session `v3clab`. Survey the box first
-# (card < 1 GB and < 5 %, load1 < cores/2); this script does not.
+# (load1 < cores/2); `start` itself refuses a card with >= 1 GB or >= 5 % in use.
 #   start <GPU-UUID> [label_v3c.py args]   default: watch v3c_split/sim -> v3c_split/lab
 #   V3C_PYDEPS=<dir> start ...   puts <dir> ahead of the venv (e.g. the
 #   transformers 4.57.1 overlay $ROOT/swm-followup/pydeps_tf457)
@@ -17,6 +17,9 @@ start)
   UUID=$2; shift 2
   ARGS=${*:-"--watch v3c_split/sim --out-dir v3c_split/lab --device cuda --batch 96"}
   tmux has-session -t v3clab 2>/dev/null && { echo "v3clab already running"; exit 1; }
+  # the card must be free at this moment (under 1 GB and under 5 %): refuse otherwise
+  read -r MEM UTIL <<< "$(nvidia-smi -i $UUID --query-gpu=memory.used,utilization.gpu --format=csv,noheader,nounits | tr -d ',')"
+  { [ "${MEM:-99999}" -lt 1000 ] && [ "${UTIL:-100}" -lt 5 ]; } || { echo "REFUSED: card $UUID has ${MEM} MiB / ${UTIL} % in use"; exit 1; }
   rm -f v3c_split/sim/LABEL_STOP
   tmux new-session -d -s v3clab "cd $C && export CUDA_DEVICE_ORDER=PCI_BUS_ID HF_HUB_CACHE=$ROOT/hf_cache HF_HUB_OFFLINE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=4 PYTORCH_KERNEL_CACHE_PATH=$ROOT/swm-followup/torch_kernel_cache PYTHONPATH=${V3C_PYDEPS:+$V3C_PYDEPS:}$C:$C/swm-next:$C/swm-next/verifier && CUDA_VISIBLE_DEVICES=$UUID nice -n 10 $ROOT/swm-followup/.venv/bin/python swm-next/verifier/label_v3c.py $ARGS >> v3c_split/label.log 2>&1; echo \"LABEL_EXIT rc=\$? \$(date '+%m-%d %H:%M')\" >> v3c_split/label.log"
   echo "started head=$(git rev-parse --short HEAD) gpu=$UUID args: $ARGS"
