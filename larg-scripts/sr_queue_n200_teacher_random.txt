@@ -43,6 +43,11 @@
 #    checkpoints are relayed from Vista as the training run writes them, and
 #    one that is not on LARG yet is passed over until it is. Then the rest of
 #    exp6b, latest first.
+# 11. exp6d 16k grid at n=200 per task (exp6a's recipe on the full 16x v3b
+#    set, 160,734 steps; rows 16k ... 160k pair with exp6c's 8k ... 80k at
+#    equal passes), behind everything above, from swms-exp6. Earliest
+#    checkpoint first: the run is still training on Vista, and a checkpoint
+#    that is not on LARG yet is passed over until it is.
 # kind checkout run step task episodes seed_start
 teacher swms-exp1 - - bg 3 90000
 random swms-exp1 - - bg 3 90003
@@ -457,3 +462,63 @@ cl swms-exp6 exp6b 24000 yr 50 6000
 cl swms-exp6 exp6b 24000 bg 150 6100
 cl swms-exp6 exp6b 24000 by 150 6100
 cl swms-exp6 exp6b 24000 yr 150 6100
+cl swms-exp6 exp6d 16000 bg 50 6000
+cl swms-exp6 exp6d 16000 by 50 6000
+cl swms-exp6 exp6d 16000 yr 50 6000
+cl swms-exp6 exp6d 16000 bg 150 6100
+cl swms-exp6 exp6d 16000 by 150 6100
+cl swms-exp6 exp6d 16000 yr 150 6100
+cl swms-exp6 exp6d 32000 bg 50 6000
+cl swms-exp6 exp6d 32000 by 50 6000
+cl swms-exp6 exp6d 32000 yr 50 6000
+cl swms-exp6 exp6d 32000 bg 150 6100
+cl swms-exp6 exp6d 32000 by 150 6100
+cl swms-exp6 exp6d 32000 yr 150 6100
+cl swms-exp6 exp6d 48000 bg 50 6000
+cl swms-exp6 exp6d 48000 by 50 6000
+cl swms-exp6 exp6d 48000 yr 50 6000
+cl swms-exp6 exp6d 48000 bg 150 6100
+cl swms-exp6 exp6d 48000 by 150 6100
+cl swms-exp6 exp6d 48000 yr 150 6100
+cl swms-exp6 exp6d 64000 bg 50 6000
+cl swms-exp6 exp6d 64000 by 50 6000
+cl swms-exp6 exp6d 64000 yr 50 6000
+cl swms-exp6 exp6d 64000 bg 150 6100
+cl swms-exp6 exp6d 64000 by 150 6100
+cl swms-exp6 exp6d 64000 yr 150 6100
+cl swms-exp6 exp6d 80000 bg 50 6000
+cl swms-exp6 exp6d 80000 by 50 6000
+cl swms-exp6 exp6d 80000 yr 50 6000
+cl swms-exp6 exp6d 80000 bg 150 6100
+cl swms-exp6 exp6d 80000 by 150 6100
+cl swms-exp6 exp6d 80000 yr 150 6100
+cl swms-exp6 exp6d 96000 bg 50 6000
+cl swms-exp6 exp6d 96000 by 50 6000
+cl swms-exp6 exp6d 96000 yr 50 6000
+cl swms-exp6 exp6d 96000 bg 150 6100
+cl swms-exp6 exp6d 96000 by 150 6100
+cl swms-exp6 exp6d 96000 yr 150 6100
+cl swms-exp6 exp6d 112000 bg 50 6000
+cl swms-exp6 exp6d 112000 by 50 6000
+cl swms-exp6 exp6d 112000 yr 50 6000
+cl swms-exp6 exp6d 112000 bg 150 6100
+cl swms-exp6 exp6d 112000 by 150 6100
+cl swms-exp6 exp6d 112000 yr 150 6100
+cl swms-exp6 exp6d 128000 bg 50 6000
+cl swms-exp6 exp6d 128000 by 50 6000
+cl swms-exp6 exp6d 128000 yr 50 6000
+cl swms-exp6 exp6d 128000 bg 150 6100
+cl swms-exp6 exp6d 128000 by 150 6100
+cl swms-exp6 exp6d 128000 yr 150 6100
+cl swms-exp6 exp6d 144000 bg 50 6000
+cl swms-exp6 exp6d 144000 by 50 6000
+cl swms-exp6 exp6d 144000 yr 50 6000
+cl swms-exp6 exp6d 144000 bg 150 6100
+cl swms-exp6 exp6d 144000 by 150 6100
+cl swms-exp6 exp6d 144000 yr 150 6100
+cl swms-exp6 exp6d 160000 bg 50 6000
+cl swms-exp6 exp6d 160000 by 50 6000
+cl swms-exp6 exp6d 160000 yr 50 6000
+cl swms-exp6 exp6d 160000 bg 150 6100
+cl swms-exp6 exp6d 160000 by 150 6100
+cl swms-exp6 exp6d 160000 yr 150 6100
