@@ -3,7 +3,9 @@
 # GPU, pinned by UUID, niced, in tmux session `v3clab`. Survey the box first
 # (card < 1 GB and < 5 %, load1 < cores/2); this script does not.
 #   start <GPU-UUID> [label_v3c.py args]   default: watch v3c_split/sim -> v3c_split/lab
-#   status | stop (touches LABEL_STOP: the labeller ends once nothing is left)
+#   V3C_PYDEPS=<dir> start ...   puts <dir> ahead of the venv (e.g. the
+#   transformers 4.57.1 overlay $ROOT/swm-followup/pydeps_tf457)
+#   status | stop| stop (touches LABEL_STOP: the labeller ends once nothing is left)
 # Shards arrive in v3c_split/sim (copied from m5 under a temporary name, then
 # renamed), labels files appear in v3c_split/lab.
 set -u
@@ -16,7 +18,7 @@ start)
   ARGS=${*:-"--watch v3c_split/sim --out-dir v3c_split/lab --device cuda --batch 96"}
   tmux has-session -t v3clab 2>/dev/null && { echo "v3clab already running"; exit 1; }
   rm -f v3c_split/sim/LABEL_STOP
-  tmux new-session -d -s v3clab "cd $C && export CUDA_DEVICE_ORDER=PCI_BUS_ID HF_HUB_CACHE=$ROOT/hf_cache HF_HUB_OFFLINE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=4 PYTORCH_KERNEL_CACHE_PATH=$ROOT/swm-followup/torch_kernel_cache PYTHONPATH=$C:$C/swm-next:$C/swm-next/verifier && CUDA_VISIBLE_DEVICES=$UUID nice -n 10 $ROOT/swm-followup/.venv/bin/python swm-next/verifier/label_v3c.py $ARGS >> v3c_split/label.log 2>&1; echo \"LABEL_EXIT rc=\$? \$(date '+%m-%d %H:%M')\" >> v3c_split/label.log"
+  tmux new-session -d -s v3clab "cd $C && export CUDA_DEVICE_ORDER=PCI_BUS_ID HF_HUB_CACHE=$ROOT/hf_cache HF_HUB_OFFLINE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=4 PYTORCH_KERNEL_CACHE_PATH=$ROOT/swm-followup/torch_kernel_cache PYTHONPATH=${V3C_PYDEPS:+$V3C_PYDEPS:}$C:$C/swm-next:$C/swm-next/verifier && CUDA_VISIBLE_DEVICES=$UUID nice -n 10 $ROOT/swm-followup/.venv/bin/python swm-next/verifier/label_v3c.py $ARGS >> v3c_split/label.log 2>&1; echo \"LABEL_EXIT rc=\$? \$(date '+%m-%d %H:%M')\" >> v3c_split/label.log"
   echo "started head=$(git rev-parse --short HEAD) gpu=$UUID args: $ARGS"
   ;;
 status)
