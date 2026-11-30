@@ -310,16 +310,19 @@ def run_replay(h5, names, cfg, ns, n_exec, span, n_eps, rep):
         tp, tpick = g["tail_proposal_trajs"][:], g["tail_pick"][:].astype(int)
         acts = np.concatenate([chunks, tp[np.arange(span - 1), tpick, :n_exec]])
         for b in range(C + span):               # boundary b, then cycle b
-            truth, blob = (ot[b], ft[b]) if b < C else (oe[b - span],
-                                                        fe[b - span])
-            d_pos.append(float(np.abs(
-                oracle_vec(env, b1, b2).astype(np.float32) - truth).max()))
-            fr = env.get_judge_frame(ns)
-            f_diff.append(float(np.abs(
-                fr.astype(np.float32) - decode(blob)).mean()))
-            n_same += np.asarray(jpeg(fr), np.uint8).tobytes() == \
-                np.asarray(blob, np.uint8).tobytes()
-            n_b += 1
+            # an episode shorter than the lookahead (C < span) stores nothing
+            # for boundaries C..span-1: those are stepped through, not compared
+            if b < C or b >= span:
+                truth, blob = (ot[b], ft[b]) if b < C else (oe[b - span],
+                                                            fe[b - span])
+                d_pos.append(float(np.abs(
+                    oracle_vec(env, b1, b2).astype(np.float32) - truth).max()))
+                fr = env.get_judge_frame(ns)
+                f_diff.append(float(np.abs(
+                    fr.astype(np.float32) - decode(blob)).mean()))
+                n_same += np.asarray(jpeg(fr), np.uint8).tobytes() == \
+                    np.asarray(blob, np.uint8).tobytes()
+                n_b += 1
             if b < C + span - 1:
                 for act in acts[b]:
                     env.step(np.asarray(act))
