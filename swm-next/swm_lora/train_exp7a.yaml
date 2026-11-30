@@ -1,0 +1,54 @@
+# Experiment 7a (Kevin 2026-11-29): exp6a's recipe on the no-rewind set v3c
+# (hindsight labels: the 16 actions actually executed + the judge's answers on
+# the real frame 16 steps later; datagen_v3c.py / the split pipeline). Same
+# 21,600 episode seeds as exp6a's 4x v3b set, so the two runs differ in the
+# labelling method only.
+#
+# Changes vs train_exp6a.yaml, nothing else:
+#   h5_paths        the eight v3c files (seeds 60000-65399 in two files of
+#                   2,700, then 100000-116199), each verified (verify_v3c.py,
+#                   replay exact)
+#   fixed_val_split exp7a_split.json = exp4b's 270 val episodes (same seeds),
+#                   re-keyed to the two v3c files that hold them; their labels
+#                   are v3c's, so val losses are not comparable with exp6a's
+#   run_name, out_dir
+# The trajectory projector still warm-starts from exp4b's warm-up pick, as in
+# exp6a (it was trained on v3b proposals; kept so the arms share their start).
+model_id: Qwen/Qwen3-VL-8B-Instruct
+action_dim: 5
+horizon: 16
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_targets: all-linear       # q/k/v/o + gate/up/down (~45M trainable)
+h5_paths:
+  - datasets_swm/bg_v3c_k8uni_hs_s60000.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s62700.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s100000.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s102700.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s105400.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s108100.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s110800.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s113500.h5
+diffusion_ckpt: ckpts/ogbench_base_diffusion/blue_cube_green_cube.pt
+questions: planner
+fixed_val_split: swm-next/swm_lora/splits/exp7a_split.json
+total_steps: 80367
+micro_cycles: 16
+accum_cycles: 6                # eff 96 examples/step (exp1b: 12 lists x 8)
+learnable_scale: false         # fixed 1x tokens (exp1b/exp4 standard)
+proj_hidden: 512
+traj_cumsum: true
+init_projector: outputs_swm_lora/exp4b_warmup_v3b/ckpt_step5250
+learning_rate: 1.0e-4          # exp1b's value at this batch size
+warmup_frac: 0.03
+max_grad_norm: 1.0
+val_every: 1000
+val_max_lists: 2000
+ckpt_every: 1000
+resume_every: 500
+seed: 0
+device: cuda
+wandb_project: swm-lora
+run_name: exp7a-v3c4x-b96
+out_dir: outputs_swm_lora/exp7a_full
