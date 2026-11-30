@@ -124,7 +124,8 @@ def main():
             prior_bce=float(-(tgt * np.log(m) + (1 - tgt) * np.log(1 - m)).mean()),
             seconds=round(time.time() - t0, 1))
         np.savez_compressed(out.replace(".json", ".npz"), bce=bce.astype(np.float32),
-                            prob=prob.astype(np.float32), episode=ep_of, col=col_of)
+                            prob=prob.astype(np.float32), tgt=tgt.astype(np.float32),
+                            episode=ep_of, col=col_of)
         json.dump(res, open(out, "w"), indent=1)
         print(f"VAL_FULL step{step}: bce {res['bce']:.4f} (se {res['bce_se_episode']:.4f}) "
               f"first200 {res['bce_first200']:.4f} auc {res['auc']:.3f} "

@@ -1,0 +1,39 @@
+# Scoring only, never trained (2026-11-30): exp6a's checkpoints (trained on the
+# rewind set v3b) scored with eval_val_full.py on the 270 validation episodes
+# of the no-rewind set v3c (hindsight labels). Same 270 episode seeds in both
+# configs (exp7a_split.json); the files are the subset copies made by
+# verifier/subset_val_episodes.py. out_dir holds only split.json and links to
+# exp6a's checkpoints (larg-scripts/score_exp6a_val270.sh makes them).
+# Model lines are train_exp7a.yaml's, unchanged.
+model_id: Qwen/Qwen3-VL-8B-Instruct
+action_dim: 5
+horizon: 16
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_targets: all-linear       # q/k/v/o + gate/up/down (~45M trainable)
+h5_paths:
+  - datasets_swm/val270/bg_v3c_k8uni_hs_s60000.h5
+  - datasets_swm/val270/bg_v3c_k8uni_hs_s62700.h5
+diffusion_ckpt: ckpts/ogbench_base_diffusion/blue_cube_green_cube.pt
+questions: planner
+fixed_val_split: swm-next/swm_lora/splits/exp7a_split.json
+total_steps: 80367
+micro_cycles: 16
+accum_cycles: 6                # eff 96 examples/step (exp1b: 12 lists x 8)
+learnable_scale: false         # fixed 1x tokens (exp1b/exp4 standard)
+proj_hidden: 512
+traj_cumsum: true
+init_projector: outputs_swm_lora/exp4b_warmup_v3b/ckpt_step5250
+learning_rate: 1.0e-4          # exp1b's value at this batch size
+warmup_frac: 0.03
+max_grad_norm: 1.0
+val_every: 1000
+val_max_lists: 2000
+ckpt_every: 1000
+resume_every: 500
+seed: 0
+device: cuda
+wandb_project: swm-lora
+run_name: score-exp6a-v3c
+out_dir: outputs_swm_lora/score_exp6a_v3c
