@@ -6,13 +6,23 @@ hindsight construction itself: the trajectory of cycle c is the first
 actions_per_cycle actions of the chunks picked at c .. c+span-1, and its end
 frame / state / truth are those of the boundary of cycle c+span.
 
---replay N also needs the simulator: N episodes of the unit are run again
-from reset with the stored executed actions (no policy, no judge, no restore)
-and every boundary is compared with the file. Nothing is restored, so this is
-a plain rerun of the episode.
+--replay N also needs the simulator: the FIRST N episodes of the unit are run
+again in one fresh environment, in the order the generator ran them, with the
+stored executed actions (no policy, no judge, no restore) and every boundary
+is compared with the file. Nothing is restored, so this is a plain rerun.
+It has to start at the unit's first episode: LangTable's reset is not a pure
+function of the seed. The scene it leaves depends slightly (up to a few mm)
+on the state the previous episode ended in, so a later episode rerun in a
+fresh environment starts from a slightly different scene and drifts away,
+while the same episodes rerun in sequence are exact (measured 2026-11-30:
+episodes 0-3 of a unit, 0 m and all frames byte-identical; episode 27 alone,
+up to 0.2 m).
 
 --rewind FILE compares with the rewind unit of the same seeds (datagen_lt.py):
-same task and questions, same pick stream, same scene at cycle 0.
+same task and questions, same pick stream, same scene at cycle 0 up to
+REWIND_SCENE_TOL. The scenes are not bit-equal for the reason above: the
+episode before ended in a different state in the two sets (measured: about
+four episodes in five equal to 1e-5 m, the rest up to a few mm apart).
 
 Prints one line per check, then a STATS json line; exit code 1 on any FAIL.
 
@@ -33,6 +43,7 @@ EXPECT = dict(  # dataset -> trailing shape after the cycle axis (None = vlen)
     labels=(1, 3), label_mass=(1, 2), score=(1,), pick=(), propensity=(),
     proposal_min_sep=(), oracle_t=(8,), oracle_end=(1, 8), end_done=(1,))
 REPLAY_POS_TOL = 1e-5      # m, a rerun from reset against the stored truth
+REWIND_SCENE_TOL = 1e-2    # m, cycle-0 scene against the rewind unit's
 FRAME_TOL = 4.0            # mean |re-render - stored JPEG| per channel, 0-255
 
 
@@ -262,11 +273,14 @@ def compare_rewind(h5, path, names, rep):
                 g.attrs["q_touch"] == q.attrs["q_touch"] and \
                 g.attrs["q_closer"] == q.attrs["q_closer"]
             d0.append(float(np.abs(g["oracle_t"][0] - q["oracle_t"][0]).max()))
-    rep(same_task and n > 0 and n_pick == n and max(d0) < 1e-4,
+    n_eq = sum(d < 1e-5 for d in d0)
+    rep(same_task and n > 0 and n_pick == n and max(d0) < REWIND_SCENE_TOL,
         "same scene and pick stream as the rewind unit",
         f"{n} shared episodes, {n_pick} with equal picks and questions, "
-        f"cycle-0 scene diff max {max(d0) if d0 else float('nan'):.1e} m")
-    return dict(rewind_shared=n)
+        f"cycle-0 scene equal to 1e-5 m in {n_eq}, diff max "
+        f"{max(d0) if d0 else float('nan'):.1e} m")
+    return dict(rewind_shared=n, rewind_scene_equal=n_eq,
+                rewind_scene_max_m=max(d0) if d0 else None)
 
 
 def run_replay(h5, names, cfg, ns, n_exec, span, n_eps, rep):
@@ -281,7 +295,7 @@ def run_replay(h5, names, cfg, ns, n_exec, span, n_eps, rep):
     goal = get_lang_table_goal("block_to_block", env, None, ANSWER_OPTIONS,
                                {"block_combo": list(cfg["block_combo"]),
                                 "ood": bool(cfg.get("ood", False))})
-    pick = names[:: max(1, len(names) // n_eps)][:n_eps]
+    pick = names[:n_eps]          # in generation order, from the first one
     d_pos, f_diff, n_b, n_same = [], [], 0, 0
     for name in pick:
         g = h5[name]
