@@ -19,10 +19,11 @@ episodes 0-3 of a unit, 0 m and all frames byte-identical; episode 27 alone,
 up to 0.2 m).
 
 --rewind FILE compares with the rewind unit of the same seeds (datagen_lt.py):
-same task and questions, same pick stream, same scene at cycle 0 up to
-REWIND_SCENE_TOL. The scenes are not bit-equal for the reason above: the
-episode before ended in a different state in the two sets (measured: about
-four episodes in five equal to 1e-5 m, the rest up to a few mm apart).
+same task and questions, same pick stream (checked); the cycle-0 scene is
+reported only (count equal to 1e-5 m, count at or over REWIND_SCENE_TOL, max).
+The scenes are not bit-equal for the reason above: the episode before ended
+in a different state in the two sets (measured: 69% of episodes equal to
+1e-5 m, most of the rest a few mm apart, rarely a different layout).
 
 Prints one line per check, then a STATS json line; exit code 1 on any FAIL.
 
@@ -274,12 +275,17 @@ def compare_rewind(h5, path, names, rep):
                 g.attrs["q_closer"] == q.attrs["q_closer"]
             d0.append(float(np.abs(g["oracle_t"][0] - q["oracle_t"][0]).max()))
     n_eq = sum(d < 1e-5 for d in d0)
-    rep(same_task and n > 0 and n_pick == n and max(d0) < REWIND_SCENE_TOL,
-        "same scene and pick stream as the rewind unit",
-        f"{n} shared episodes, {n_pick} with equal picks and questions, "
-        f"cycle-0 scene equal to 1e-5 m in {n_eq}, diff max "
-        f"{max(d0) if d0 else float('nan'):.1e} m")
-    return dict(rewind_shared=n, rewind_scene_equal=n_eq,
+    n_far = sum(d >= REWIND_SCENE_TOL for d in d0)
+    # The scene is reported, not gated (Kevin 2026-11-30): the reset can now and
+    # then draw a different layout after a different previous episode (one
+    # episode of b0_yellow_star_blue_cube_c9, 0.32 m); that episode is still valid.
+    rep(same_task and n > 0 and n_pick == n,
+        "same task and pick stream as the rewind unit",
+        f"{n} shared episodes, {n_pick} with equal picks and questions")
+    print(f"INFO cycle-0 scene vs the rewind unit: equal to 1e-5 m in {n_eq} of {n}, "
+          f"{n_far} at or over {REWIND_SCENE_TOL:g} m, diff max "
+          f"{max(d0) if d0 else float('nan'):.1e} m", flush=True)
+    return dict(rewind_shared=n, rewind_scene_equal=n_eq, rewind_scene_far=n_far,
                 rewind_scene_max_m=max(d0) if d0 else None)
 
 
