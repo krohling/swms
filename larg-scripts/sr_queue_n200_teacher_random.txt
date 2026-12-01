@@ -522,3 +522,31 @@ cl swms-exp6 exp6d 160000 yr 50 6000
 cl swms-exp6 exp6d 160000 bg 150 6100
 cl swms-exp6 exp6d 160000 by 150 6100
 cl swms-exp6 exp6d 160000 yr 150 6100
+# 12. exp7a (exp6a's recipe on the no-rewind v3c set, 80,367 steps; Kevin
+#    2026-12-01: evals while training waits out the Vista maintenance) at
+#    n=200 per task, from swms-hindsight (branch hindsight-k1). Rows 32k,
+#    24k, 16k, 8k first (on LARG); later rows are added as legs deliver.
+cl swms-hindsight exp7a 32000 bg 50 6000
+cl swms-hindsight exp7a 32000 by 50 6000
+cl swms-hindsight exp7a 32000 yr 50 6000
+cl swms-hindsight exp7a 32000 bg 150 6100
+cl swms-hindsight exp7a 32000 by 150 6100
+cl swms-hindsight exp7a 32000 yr 150 6100
+cl swms-hindsight exp7a 24000 bg 50 6000
+cl swms-hindsight exp7a 24000 by 50 6000
+cl swms-hindsight exp7a 24000 yr 50 6000
+cl swms-hindsight exp7a 24000 bg 150 6100
+cl swms-hindsight exp7a 24000 by 150 6100
+cl swms-hindsight exp7a 24000 yr 150 6100
+cl swms-hindsight exp7a 16000 bg 50 6000
+cl swms-hindsight exp7a 16000 by 50 6000
+cl swms-hindsight exp7a 16000 yr 50 6000
+cl swms-hindsight exp7a 16000 bg 150 6100
+cl swms-hindsight exp7a 16000 by 150 6100
+cl swms-hindsight exp7a 16000 yr 150 6100
+cl swms-hindsight exp7a 8000 bg 50 6000
+cl swms-hindsight exp7a 8000 by 50 6000
+cl swms-hindsight exp7a 8000 yr 50 6000
+cl swms-hindsight exp7a 8000 bg 150 6100
+cl swms-hindsight exp7a 8000 by 150 6100
+cl swms-hindsight exp7a 8000 yr 150 6100
