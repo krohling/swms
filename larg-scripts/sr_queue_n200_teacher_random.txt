@@ -533,6 +533,12 @@ cl swms-hindsight exp7a 32000 bg 150 6100
 cl swms-hindsight exp7a 32000 by 150 6100
 cl swms-hindsight exp7a 32000 yr 150 6100
 cl swms-hindsight exp7a 24000 bg 50 6000
+# 12b. exp7a 32k with the per-cycle log (diagnostic, Kevin 2026-12-01: which
+#    proposals the no-rewind student picks), before the rest of the exp7a rows.
+#    Run alias exp7acyc in swms-exp6cyc (see exp6acyc above); not a results row.
+cl swms-exp6cyc exp7acyc 32000 bg 50 6000
+cl swms-exp6cyc exp7acyc 32000 by 50 6000
+cl swms-exp6cyc exp7acyc 32000 yr 50 6000
 cl swms-hindsight exp7a 24000 by 50 6000
 cl swms-hindsight exp7a 24000 yr 50 6000
 cl swms-hindsight exp7a 24000 bg 150 6100
