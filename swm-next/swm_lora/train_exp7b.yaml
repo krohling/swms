@@ -1,0 +1,76 @@
+# Experiment 7b (Kevin 2026-12-03): exp6d's recipe on the full no-rewind set
+# v3c (hindsight labels), the 6M-label regime. The 3M run is skipped on
+# Kevin's word.
+#
+# Changes vs train_exp7a.yaml, nothing else (the same two changes exp6d makes
+# to exp6a):
+#   h5_paths     + the 24 expansion batches (seeds 120000-184799, 2,700
+#                episodes each; the same seeds as exp6d's v3b expansion), each
+#                merged and verified (verify_v3c.py). 86,400 episodes; exp7a's
+#                270 val episodes (exp7a_split.json) stay the whole val set.
+#   total_steps  160734 = 2 x 80367, as exp6d
+#   run_name, out_dir
+# The trajectory projector still warm-starts from exp4b's warm-up pick, as in
+# exp6a/exp6d/exp7a.
+model_id: Qwen/Qwen3-VL-8B-Instruct
+action_dim: 5
+horizon: 16
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_targets: all-linear       # q/k/v/o + gate/up/down (~45M trainable)
+h5_paths:
+  - datasets_swm/bg_v3c_k8uni_hs_s60000.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s62700.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s100000.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s102700.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s105400.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s108100.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s110800.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s113500.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s120000.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s122700.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s125400.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s128100.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s130800.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s133500.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s136200.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s138900.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s141600.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s144300.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s147000.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s149700.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s152400.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s155100.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s157800.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s160500.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s163200.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s165900.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s168600.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s171300.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s174000.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s176700.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s179400.h5
+  - datasets_swm/bg_v3c_k8uni_hs_s182100.h5
+diffusion_ckpt: ckpts/ogbench_base_diffusion/blue_cube_green_cube.pt
+questions: planner
+fixed_val_split: swm-next/swm_lora/splits/exp7a_split.json
+total_steps: 160734
+micro_cycles: 16
+accum_cycles: 6                # eff 96 examples/step (exp1b: 12 lists x 8)
+learnable_scale: false         # fixed 1x tokens (exp1b/exp4 standard)
+proj_hidden: 512
+traj_cumsum: true
+init_projector: outputs_swm_lora/exp4b_warmup_v3b/ckpt_step5250
+learning_rate: 1.0e-4          # exp1b's value at this batch size
+warmup_frac: 0.03
+max_grad_norm: 1.0
+val_every: 1000
+val_max_lists: 2000
+ckpt_every: 1000
+resume_every: 500
+seed: 0
+device: cuda
+wandb_project: swm-lora
+run_name: exp7b-v3c16x-b96
+out_dir: outputs_swm_lora/exp7b_full
