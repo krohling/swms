@@ -15,13 +15,16 @@
 #   units/<unit>.h5 + <unit>.verify.txt   (merge_lt_hs.py + verify_lt_hs.py)
 # Env: LT_PY (python of m5_lt_env_build.sh), LT_POLICY_DEVICE (cpu), SKIP_UNITS,
 #      REWIND_UNITS (dir of the rewind units of the same names, for --rewind).
+# On another host (LARG, 2026-12-05): LT_SIM, LT_POL and LT_HS_ROOT replace the
+#      m5 simulator, policy and output paths; LT_MIN_FREE_GB makes a worker wait
+#      before a new unit while the output filesystem has less free than that.
 set -u
 C=$(cd "$(dirname "$0")/../.." && pwd)
 W=$(dirname "$C")
 SELF=$C/swm-next/verifier/datagen_lt_hs_m5.sh
 PY=${LT_PY:-$W/lt-venv-m5/venv/bin/python}
-LTSIM=$W/language-table
-LTPOL=$W/swms/ckpts/lt_base_diffusion
+LTSIM=${LT_SIM:-$W/language-table}
+LTPOL=${LT_POL:-$W/swms/ckpts/lt_base_diffusion}
 DEV=${LT_POLICY_DEVICE:-cpu}
 # parked in the rewind set (restore check); left out so the sets match
 SKIP_UNITS=${SKIP_UNITS:-b2_yellow_star_blue_cube_c0}
@@ -31,7 +34,7 @@ export TF_USE_LEGACY_KERAS=1 PYTORCH_ENABLE_MPS_FALLBACK=0 PYTHONUNBUFFERED=1
 export HF_HUB_OFFLINE=1 OMP_NUM_THREADS=${OMP_NUM_THREADS:-2} PYTHONDONTWRITEBYTECODE=1
 export PYTHONPATH=$LTSIM:$C:$C/swm-next:$C/swm-next/verifier
 SET=${1:?set}; CMD=${2:?command}
-OUT=$W/swms/datasets_swm/lt_v1/_hs/$SET
+OUT=${LT_HS_ROOT:-$W/swms/datasets_swm/lt_v1/_hs}/$SET
 mkdir -p "$OUT/sim" "$OUT/lab" "$OUT/units" "$OUT/logs" "$OUT/pids"
 alive() { [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }
 n_alive() { local n=0 p; for p in "$OUT"/pids/worker*.pid; do alive "$p" && n=$((n+1)); done; echo $n; }
@@ -81,6 +84,12 @@ worker)
   cd "$C" || exit 1
   mkdir -p "$OUT/claims"
   while [ ! -f "$OUT/STOP" ]; do
+    while [ -n "${LT_MIN_FREE_GB:-}" ] && [ ! -f "$OUT/STOP" ]; do
+      free=$(df -BG --output=avail "$OUT" | tail -n 1 | tr -dc 0-9)
+      [ "${free:-0}" -ge "$LT_MIN_FREE_GB" ] && break
+      sleep 120
+    done
+    [ -f "$OUT/STOP" ] && break
     NAME=""
     while read -r n t s e; do
       [ -f "$OUT/sim/$n.sim.h5" ] || [ -f "$OUT/units/$n.h5" ] && continue
