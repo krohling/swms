@@ -1,0 +1,59 @@
+# LangTable run lt4 (Kevin 2026-12-03: "I want to get to 6M for both rewind and
+# no-rewind on LT"; 2026-12-05: "Follow the same training config we followed in
+# the 6M data regime on OGB"): lt2's recipe on the full LangTable rewind set,
+# 999 units, 53,946 episodes (the exp6d data regime, about 5.8M examples):
+#   lt_v1_b0 (50 units) + lt_v1_main (199, b2_yellow_star_blue_cube_c0 parked)
+#   + lt_v1_b5to9 (250 units, batches 5-9)
+#   + lt_v1_b10to19 (500 units, batches 10-19, seeds 227000-253999; batches
+#   10-17 generated on hazard, 18-19 on aaronson with the same code state and
+#   the same unit seeds; staged on Vista in one folder).
+# Changes vs train_lt2.yaml, nothing else (the same two changes exp6d made to
+# exp6c):
+#   h5_paths     adds the 500 units of batches 10-19
+#   total_steps  160734 = 2 x 80367. Twice the data at twice the steps: about
+#                2.6 passes, as in lt2, and the cosine spans total_steps, so the
+#                checkpoint at step 2N here pairs with lt2's at step N (same
+#                passes over the data, same learning rate).
+#   run_name, out_dir
+# Same 96 examples/step, same warm-up projector, same fixed val split (batch
+# 0's held-out episodes) so the val curves of lt1, lt2 and lt4 are comparable.
+model_id: Qwen/Qwen3-VL-8B-Instruct
+action_dim: 2                  # LangTable: planar end-effector deltas
+horizon: 16
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_targets: all-linear       # q/k/v/o + gate/up/down (~45M trainable)
+h5_paths:
+  - "datasets_swm/lt_v1/lt_v1_b0/units/b0_*_c[0-9].h5"
+  - "datasets_swm/lt_v1/lt_v1_main/units/b[1-4]_*_c[0-9].h5"
+  - "datasets_swm/lt_v1/lt_v1_b5to9/units/b[5-9]_*_c[0-9].h5"
+  - "datasets_swm/lt_v1/lt_v1_b10to19/units/b1[0-9]_*_c[0-9].h5"
+action_range:                  # union of the five base policies' action stats
+  min: [-0.03322795033454895, -0.03476471081376076]
+  max: [0.03466081991791725, 0.03485218435525894]
+questions: planner
+fixed_val_split: swm-next/swm_lora/splits/lt_v1_b0_split.json
+total_steps: 160734
+micro_cycles: 16
+accum_cycles: 6                # eff 96 examples/step
+learnable_scale: false         # fixed 1x tokens (exp1b/exp4 standard)
+proj_hidden: 512
+traj_cumsum: true
+init_projector: outputs_swm_lora/lt1_warmup/ckpt_step5000
+# ^ wu-lt1 (1173625 + 1173626, 6,000 steps) val-BCE argmin over saved ckpts:
+# 0.3435 @ 5000 (4000: 0.3449, 6000: 0.3471, 5250: 0.3474 — within noise).
+# Picked 2026-11-27 (see train_lt2.yaml).
+learning_rate: 1.0e-4          # exp1b's value at this batch size
+warmup_frac: 0.03
+max_grad_norm: 1.0
+val_every: 1000
+val_max_lists: 2000
+val_spread: true               # all five tasks, 268 of the 270 val episodes
+ckpt_every: 1000
+resume_every: 500
+seed: 0
+device: cuda
+wandb_project: swm-lora
+run_name: lt4-v1x20-b96
+out_dir: outputs_swm_lora/lt4_full
