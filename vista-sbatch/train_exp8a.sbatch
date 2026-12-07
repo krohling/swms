@@ -12,8 +12,11 @@
 # a no-op if an earlier one finishes). Never hold a leg.
 # The job trains only on a verified set: datasets_swm/WP16_SET_VERIFIED is
 # written by hand once all 118 files are on /work and each has passed
-# verify_v3c.py. A leg that starts before that prints WAITING_SET_NOT_VERIFIED
-# and ends without training (submit again).
+# verify_v3c.py. Submitted early on Kevin's word (Dec 7), so the legs queue
+# while the last batches finish: a leg that reaches its node before the marker
+# exists waits for it, polling once a minute for up to WAIT_MIN minutes
+# (default 240); after that it prints WAITING_SET_NOT_VERIFIED and ends without
+# training (submit again).
 # wandb is offline (as for exp6d) and the key file is not read: each leg writes
 # wandb/offline-run-*-exp8a-v3cwp16-6m-b96, uploaded with `wandb sync` after the leg.
 # Runs from $WORK/swm-followup/swms-wp16.
@@ -26,6 +29,13 @@ if grep -q '^TRAIN_JOB_DONE' $W/swm-exp8a-*.out 2>/dev/null; then echo RESCUE_NO
 export HF_HOME=$WORK/hf_cache PYTHONPATH=$W:$W/swm-next PYTHONUNBUFFERED=1
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 export WANDB_MODE=offline WANDB_DATA_DIR=$WORK/wandb_data
+set +x
+n=0
+while [ ! -f $W/datasets_swm/WP16_SET_VERIFIED ] && [ $n -lt ${WAIT_MIN:-240} ]; do
+  [ $((n % 10)) -eq 0 ] && echo "WAITING_FOR_SET_VERIFIED minute $n $(date '+%m-%d %H:%M')"
+  sleep 60; n=$((n + 1))
+done
+set -x
 [ -f $W/datasets_swm/WP16_SET_VERIFIED ] || { echo WAITING_SET_NOT_VERIFIED; exit 0; }
 for s in 60000 62700 100000 102700 105400 108100 110800 113500 120000 122700 \
          125400 128100 130800 133500 136200 138900 141600 144300 147000 149700 \
