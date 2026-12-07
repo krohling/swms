@@ -47,7 +47,8 @@ ctx.make_current()
 print("GL_RENDERER", GL.glGetString(GL.GL_RENDERER).decode(), "|",
       GL.glGetString(GL.GL_VERSION).decode(), flush=True)
 EOF
-C=$(nproc)
+# nproc reads OMP_NUM_THREADS (=1 above) as the core count unless it is taken out of its environment
+C=$(env -u OMP_NUM_THREADS -u OMP_THREAD_LIMIT nproc)
 [ $C -lt $NPROC ] && { echo "CORES_BOUND $C < $NPROC: running $C processes"; NPROC=$C; }
 echo "START $(date '+%m-%d %H:%M') node=$(hostname -s) cores=$C mem_gb=$(awk '/MemTotal/ {print int($2 / 1048576)}' /proc/meminfo) batches=$* nproc=$NPROC shard=$SH head=$(git rev-parse --short HEAD) gen=$(git hash-object swm-next/verifier/datagen_v3c_sim.py | cut -c1-10) cfg=$(git hash-object swm-next/configs/datagen_v3c_wp16.yaml | cut -c1-10)"
 
