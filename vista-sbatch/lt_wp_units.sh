@@ -7,7 +7,9 @@
 # so batch b = seeds 200000 + b*2700 .. + 2699: five tasks, 10 units a task.
 LTWP_TASKS=(green_cube_blue_moon red_moon_green_star red_pentagon_blue_moon
             yellow_pentagon_red_moon yellow_star_blue_cube)
-LTWP_EP=54
+# 54 is the set's unit size; a test of the three jobs can run shorter units, in
+# a root of its own (LTWP_ROOT) and with the same LTWP_EP for all three
+LTWP_EP=${LTWP_EP:-54}
 # parked in the rewind set (restore check) and left out of the no-rewind set so
 # the sets match; left out here for the same reason
 LTWP_SKIP_UNITS=${LTWP_SKIP_UNITS-b2_yellow_star_blue_cube_c0}

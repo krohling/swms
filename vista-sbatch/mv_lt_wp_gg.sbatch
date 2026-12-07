@@ -51,7 +51,7 @@ PY=$V/bin/python
 M=$(( $(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo) * 3 / 4 / 2000 ))
 [ $M -lt $PAR ] && { echo "MEMORY_BOUND $M < $PAR: running $M at a time"; PAR=$M; }
 [ $PAR -ge 1 ] || { echo INIT_MISSING_MEMORY; exit 1; }
-echo "START $(date '+%m-%d %H:%M') node=$(hostname -s) batches=$* units=$(wc -l < $PLAN) par=$PAR head=$(git rev-parse --short HEAD) merge=$(git hash-object swm-next/verifier/merge_lt_hs.py | cut -c1-10) verify=$(git hash-object swm-next/verifier/verify_lt_hs.py | cut -c1-10) out=$U"
+echo "START $(date '+%m-%d %H:%M') node=$(hostname -s) batches=$* units=$(wc -l < $PLAN) episodes_a_unit=$LTWP_EP par=$PAR head=$(git rev-parse --short HEAD) merge=$(git hash-object swm-next/verifier/merge_lt_hs.py | cut -c1-10) verify=$(git hash-object swm-next/verifier/verify_lt_hs.py | cut -c1-10) out=$U"
 
 one() {   # <batch> <unit> <task> <first seed> <episodes>
   local B=$1 n=$2 t=$3 s=$4 e=$5 O P

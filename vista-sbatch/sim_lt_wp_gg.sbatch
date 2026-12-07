@@ -78,7 +78,7 @@ C=$(env -u OMP_NUM_THREADS -u OMP_THREAD_LIMIT nproc)
 M=$(( $(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo) * 3 / 4 / 1500 ))
 [ $M -lt $NPROC ] && { echo "MEMORY_BOUND $M < $NPROC: running $M processes"; NPROC=$M; }
 [ $NPROC -ge 1 ] || { echo INIT_MISSING_MEMORY; exit 1; }
-echo "START $(date '+%m-%d %H:%M') node=$(hostname -s) cores=$C mem_gb=$(awk '/MemTotal/ {print int($2 / 1048576)}' /proc/meminfo) batches=$* units=$(wc -l < $PLAN) nproc=$NPROC max_cycles=$MAXC head=$(git rev-parse --short HEAD) sim=$(git hash-object swm-next/verifier/datagen_lt_hs_sim.py | cut -c1-10) simulator=$(git -C $LTSIM rev-parse --short HEAD) out=$R/sim"
+echo "START $(date '+%m-%d %H:%M') node=$(hostname -s) cores=$C mem_gb=$(awk '/MemTotal/ {print int($2 / 1048576)}' /proc/meminfo) batches=$* units=$(wc -l < $PLAN) episodes_a_unit=$LTWP_EP nproc=$NPROC max_cycles=$MAXC open_files=$(ulimit -n) head=$(git rev-parse --short HEAD) sim=$(git hash-object swm-next/verifier/datagen_lt_hs_sim.py | cut -c1-10) simulator=$(git -C $LTSIM rev-parse --short HEAD) out=$R/sim"
 
 worker() {
   local B n t s e o rc

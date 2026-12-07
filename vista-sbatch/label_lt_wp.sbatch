@@ -49,7 +49,7 @@ for B in "$@"; do
   WATCH="$WATCH --watch $R/sim/s$B"
 done
 LOG=$R/lab_logs/label_$SLURM_JOB_ID.log
-echo "START $(date '+%m-%d %H:%M') node=$(hostname -s) gpu=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -n 1) batches=$* head=$(git rev-parse --short HEAD) lab=$(git hash-object swm-next/verifier/label_lt_hs.py | cut -c1-10)"
+echo "START $(date '+%m-%d %H:%M') node=$(hostname -s) gpu=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -n 1) batches=$* episodes_a_unit=$LTWP_EP open_files=$(ulimit -n) root=$R head=$(git rev-parse --short HEAD) lab=$(git hash-object swm-next/verifier/label_lt_hs.py | cut -c1-10)"
 
 $V/bin/python swm-next/verifier/label_lt_hs.py --device cuda --batch 32 \
     $WATCH --out-dir $R/lab 2>&1 | tee $LOG | grep --line-buffered -v -E "Warning|warnings.warn"
