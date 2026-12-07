@@ -28,7 +28,9 @@ set -u
 W=$WORK/swm-followup/swms-wp16
 V=$WORK/swm-followup/swms-lt/.venv
 OUT=$SCRATCH/swm-wp16/sim
-N=2700; SH=${SH:-25}; NPROC=${NPROC:-128}
+# 100 processes: memory is the limit. The rate test (job 1198997, one batch, 108 processes) left 31-34 GB
+# of 237 free at 1.9-2.7 GB a process; the load was ~390 on 144 cores, so 8 fewer should cost little pace.
+N=2700; SH=${SH:-25}; NPROC=${NPROC:-100}
 [ $# -ge 1 ] || { echo "usage: sim_wp16_gg.sbatch <batch> [<batch> ...]"; exit 1; }
 cd $W
 export PYTHONPATH=$W:$W/swm-next PYTHONUNBUFFERED=1
@@ -101,6 +103,8 @@ rc=0
 for B in "$@"; do
   n=$(ls $OUT/s$B/sim_*.h5 2> /dev/null | wc -l)
   if [ "$n" -eq $((N / SH)) ]; then
+    # tells the label job watching this batch (label_v3c.py --watch) that no more shards will come
+    touch $OUT/s$B/LABEL_STOP
     echo "SIM_BATCH_DONE $B $(date '+%m-%d %H:%M')"
   else
     echo "SIM_BATCH_INCOMPLETE $B shards $n of $((N / SH)) $(date '+%m-%d %H:%M')"; rc=1

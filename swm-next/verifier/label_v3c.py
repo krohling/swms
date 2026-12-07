@@ -17,7 +17,9 @@ Usage (one or more shards; a shard whose labels file exists is skipped):
     --device cuda --batch 96 --out-dir <dir> <sim_105400.h5> [...]
   -> <dir>/lab_105400.h5
 With --watch DIR the shards are taken from DIR as they appear (sim_*.h5) until
-a file DIR/LABEL_STOP exists and nothing is left to label.
+a file DIR/LABEL_STOP exists and nothing is left to label. --watch can be given
+several times (one directory per batch): the run then ends once every watched
+directory has its LABEL_STOP and nothing is left.
 """
 import argparse
 import glob
@@ -81,7 +83,7 @@ def out_path(out_dir, shard):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("shards", nargs="*")
-    ap.add_argument("--watch", default=None)
+    ap.add_argument("--watch", action="append", default=None)
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--batch", type=int, default=96)
@@ -96,8 +98,8 @@ def main():
 
     def todo():
         paths = list(args.shards)
-        if args.watch:
-            paths += sorted(glob.glob(os.path.join(args.watch, "sim_*.h5")))
+        for d in args.watch or []:
+            paths += sorted(glob.glob(os.path.join(d, "sim_*.h5")))
         return [p for p in paths
                 if not os.path.exists(out_path(args.out_dir, p))]
 
@@ -109,7 +111,8 @@ def main():
         if not args.watch:
             break
         if not work:
-            if os.path.exists(os.path.join(args.watch, "LABEL_STOP")):
+            if all(os.path.exists(os.path.join(d, "LABEL_STOP"))
+                   for d in args.watch):
                 break
             time.sleep(args.poll)
     print("LABEL_DONE", flush=True)
