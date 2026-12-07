@@ -1,0 +1,26 @@
+# Whole-proposal pilot (Kevin 2026-12-06): datagen_v3c.yaml with the re-plan
+# interval raised from 4 actions to the proposal's 16. The picked proposal is
+# executed in full before the next proposals are sampled, so the example of a
+# decision is the proposal itself (trajs == chunk_trajs) and the judge's answers
+# on the real frame at its end: the rewind example, collected without a rewind.
+# span = lookahead / actions_per_cycle = 1 and there are no tail cycles, so
+# datagen_v3c_sim.py, label_v3c.py, merge_v3c.py and verify_v3c.py run as they
+# are. max_cycles 13 = 208 steps (v3c: 50 x 4 = 200; 12 would stop at 192);
+# done_step counts env steps, so success within 200 steps reads off directly.
+# Everything else equals datagen_v3c.yaml.
+device: mps                    # LARG/Vista override to cuda
+seed_start: 60000              # unused by the split run (--seed-start)
+block_combo: [blue_cube, green_cube]
+diffusion_path: ckpts/ogbench_base_diffusion/blue_cube_green_cube.pt
+max_cycles: 13
+actions_per_cycle: 16
+arm_alpha: 0.1
+model_id: Qwen/Qwen3-VL-8B-Instruct
+batch: 8
+
+generation:
+  k: 8
+  lookahead: 16
+  temp_schedule: ladder
+  label_mode: hindsight
+  judge_batch: 48
