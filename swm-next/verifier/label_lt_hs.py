@@ -19,7 +19,9 @@ Usage (a shard whose labels file exists is skipped):
     --device cuda --batch 32 --out-dir <dir> <unit>.sim.h5 [...]
   -> <dir>/<unit>.lab.h5
 With --watch DIR the shards are taken from DIR as they appear (*.sim.h5) until
-a file DIR/LABEL_STOP exists and nothing is left to label.
+a file DIR/LABEL_STOP exists and nothing is left to label. --watch can be given
+several times (one directory per batch): the run then ends once every watched
+directory has its LABEL_STOP and nothing is left to label.
 """
 import argparse
 import glob
@@ -94,7 +96,7 @@ def out_path(out_dir, shard):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("shards", nargs="*")
-    ap.add_argument("--watch", default=None)
+    ap.add_argument("--watch", action="append", default=None)
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--batch", type=int, default=32)
@@ -109,12 +111,16 @@ def main():
 
     def todo():
         paths = list(args.shards)
-        if args.watch:
-            paths += sorted(glob.glob(os.path.join(args.watch, "*.sim.h5")))
+        for d in args.watch or []:
+            paths += sorted(glob.glob(os.path.join(d, "*.sim.h5")))
         return [p for p in paths
                 if not os.path.exists(out_path(args.out_dir, p))]
 
     while True:
+        # read before the listing: a LABEL_STOP seen here is older than the
+        # listing, so no shard can arrive between the two and be missed
+        stopped = all(os.path.exists(os.path.join(d, "LABEL_STOP"))
+                      for d in args.watch or [])
         work = todo()
         for p in work:
             label_shard(judge, p, out_path(args.out_dir, p), args.batch,
@@ -122,7 +128,7 @@ def main():
         if not args.watch:
             break
         if not work:
-            if os.path.exists(os.path.join(args.watch, "LABEL_STOP")):
+            if stopped:
                 break
             time.sleep(args.poll)
     print("LABEL_DONE", flush=True)
