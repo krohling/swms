@@ -1,0 +1,164 @@
+# Experiment 8a (Kevin 2026-12-06): exp6d's recipe on the whole-proposal
+# no-rewind set (v3c, hindsight labels, the picked 16-action proposal executed
+# in full before the next plan; datagen_v3c_wp16.yaml), the 6M-label regime.
+#
+# Changes vs train_exp7b.yaml, nothing else:
+#   h5_paths     the 118 whole-proposal batches of 2,700 episodes (318,600
+#                episodes, about 20 examples per episode): the 32 seed batches
+#                of exp7b (seeds 60000-65399, 100000-116199, 120000-184799)
+#                simulated on m5, and 86 new batches (seeds 200000-432199)
+#                simulated on Vista CPU nodes. Each merged and verified
+#                (verify_v3c.py --expect 2700 --replay 3).
+#   fixed_val_split  exp7a's 270 val episodes (the same seeds), re-keyed to
+#                the two whole-proposal files that cover seeds 60000-65399.
+#   run_name, out_dir
+# total_steps stays 160734 at 96 examples/step, as exp6d and exp7b. The
+# trajectory projector still warm-starts from exp4b's warm-up pick.
+model_id: Qwen/Qwen3-VL-8B-Instruct
+action_dim: 5
+horizon: 16
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_targets: all-linear       # q/k/v/o + gate/up/down (~45M trainable)
+h5_paths:
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s60000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s62700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s100000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s102700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s105400.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s108100.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s110800.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s113500.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s120000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s122700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s125400.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s128100.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s130800.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s133500.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s136200.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s138900.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s141600.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s144300.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s147000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s149700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s152400.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s155100.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s157800.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s160500.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s163200.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s165900.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s168600.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s171300.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s174000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s176700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s179400.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s182100.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s200000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s202700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s205400.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s208100.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s210800.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s213500.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s216200.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s218900.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s221600.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s224300.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s227000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s229700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s232400.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s235100.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s237800.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s240500.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s243200.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s245900.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s248600.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s251300.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s254000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s256700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s259400.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s262100.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s264800.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s267500.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s270200.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s272900.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s275600.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s278300.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s281000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s283700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s286400.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s289100.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s291800.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s294500.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s297200.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s299900.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s302600.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s305300.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s308000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s310700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s313400.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s316100.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s318800.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s321500.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s324200.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s326900.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s329600.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s332300.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s335000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s337700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s340400.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s343100.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s345800.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s348500.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s351200.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s353900.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s356600.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s359300.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s362000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s364700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s367400.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s370100.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s372800.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s375500.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s378200.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s380900.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s383600.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s386300.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s389000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s391700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s394400.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s397100.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s399800.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s402500.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s405200.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s407900.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s410600.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s413300.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s416000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s418700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s421400.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s424100.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s426800.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s429500.h5
+diffusion_ckpt: ckpts/ogbench_base_diffusion/blue_cube_green_cube.pt
+questions: planner
+fixed_val_split: swm-next/swm_lora/splits/exp8a_split.json
+total_steps: 160734
+micro_cycles: 16
+accum_cycles: 6                # eff 96 examples/step (exp1b: 12 lists x 8)
+learnable_scale: false         # fixed 1x tokens (exp1b/exp4 standard)
+proj_hidden: 512
+traj_cumsum: true
+init_projector: outputs_swm_lora/exp4b_warmup_v3b/ckpt_step5250
+learning_rate: 1.0e-4          # exp1b's value at this batch size
+warmup_frac: 0.03
+max_grad_norm: 1.0
+val_every: 1000
+val_max_lists: 2000
+ckpt_every: 1000
+resume_every: 500
+seed: 0
+device: cuda
+wandb_project: swm-lora
+run_name: exp8a-v3cwp16-6m-b96
+out_dir: outputs_swm_lora/exp8a_full
