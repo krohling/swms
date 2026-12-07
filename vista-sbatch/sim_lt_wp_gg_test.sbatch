@@ -36,6 +36,10 @@ export PYTHONPATH=$LTSIM:$W:$W/swm-next:$W/swm-next/verifier PYTHONUNBUFFERED=1 
 export TF_USE_LEGACY_KERAS=1 HF_HUB_OFFLINE=1 HDF5_USE_FILE_LOCKING=FALSE
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 export TF_NUM_INTRAOP_THREADS=1 TF_NUM_INTEROP_THREADS=1
+# the venv's pybullet was built with gcc 14 (it needs GLIBCXX_3.4.32 and CXXABI_1.3.15); the system libstdc++ is older
+GCCLIB=/opt/apps/gcc/14.2.0/lib64
+[ -f $GCCLIB/libstdc++.so.6 ] || { echo "INIT_MISSING_GCCLIB $GCCLIB"; exit 1; }
+export LD_LIBRARY_PATH=$GCCLIB:${LD_LIBRARY_PATH:-}
 for T in "${TA[@]}"; do
   [ -f $LTPOL/$T.pt ] || { echo "INIT_MISSING_POLICY $T"; exit 1; }
   [ -f swm-next/configs/verifier_mpc_lt_$T.yaml ] || { echo "INIT_MISSING_CONFIG $T"; exit 1; }
