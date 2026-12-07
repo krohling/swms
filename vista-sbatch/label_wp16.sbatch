@@ -18,13 +18,15 @@
 # ended is taken over (the same line submitted again after a time-out).
 # Usage (from $WORK/swm-followup/swms-wp16):
 #   sbatch [-p gh-dev -t 00:45:00] vista-sbatch/label_wp16.sbatch <batch> [<batch> ...]
+# Batches relayed from m5 hold 27 shards of 100 episodes, not 108 of 25:
+#   sbatch -t 01:00:00 --export=ALL,WP16_SH=100 vista-sbatch/label_wp16.sbatch <batch> [<batch> ...]
 # Resumable: a shard whose labels file exists is skipped.
 # FAILS LOUDLY (exit 1) unless LABEL_DONE is printed and every batch has all its labels files.
 set -u
 W=$WORK/swm-followup/swms-wp16
 V=$WORK/swm-followup/swms-lt/.venv
 R=$SCRATCH/swm-wp16
-N=2700; SH=25
+N=2700; SH=${WP16_SH:-25}
 [ $# -ge 1 ] || { echo "usage: label_wp16.sbatch <batch> [<batch> ...]"; exit 1; }
 cd $W
 export PYTHONPATH=$W:$W/swm-next PYTHONUNBUFFERED=1 HDF5_USE_FILE_LOCKING=FALSE
