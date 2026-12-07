@@ -1,0 +1,74 @@
+# Experiment 8b (Kevin 2026-12-07): the 1.5M-example regime of the
+# whole-proposal no-rewind set: exp8a's recipe on a quarter of exp8a's files,
+# at exp6a's step count.
+#
+# Changes vs train_exp8a.yaml, nothing else:
+#   h5_paths     29 of exp8a's 118 batches (78,300 episodes, about 1.56M
+#                examples): the 8 m5-simulated batches on exp6a's seeds
+#                (60000-65399, 100000-116199) and the first 21 Vista-simulated
+#                batches (seeds 200000-256699). m5 : Vista is 8 : 21, the full
+#                set's 32 : 86, so exp8b, exp8c and exp8a differ in size and
+#                not in where their episodes were simulated.
+#   total_steps  80367 (exp6a's and exp6c's; exp8a: 160734)
+#   run_name, out_dir
+# fixed_val_split stays exp8a's: its 270 val episodes are in the first two
+# files (seeds 60000-65399), which every subset keeps.
+model_id: Qwen/Qwen3-VL-8B-Instruct
+action_dim: 5
+horizon: 16
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_targets: all-linear       # q/k/v/o + gate/up/down (~45M trainable)
+h5_paths:
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s60000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s62700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s100000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s102700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s105400.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s108100.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s110800.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s113500.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s200000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s202700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s205400.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s208100.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s210800.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s213500.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s216200.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s218900.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s221600.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s224300.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s227000.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s229700.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s232400.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s235100.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s237800.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s240500.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s243200.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s245900.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s248600.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s251300.h5
+  - datasets_swm/bg_v3c_wp16_k8uni_hs_s254000.h5
+diffusion_ckpt: ckpts/ogbench_base_diffusion/blue_cube_green_cube.pt
+questions: planner
+fixed_val_split: swm-next/swm_lora/splits/exp8a_split.json
+total_steps: 80367
+micro_cycles: 16
+accum_cycles: 6                # eff 96 examples/step (exp1b: 12 lists x 8)
+learnable_scale: false         # fixed 1x tokens (exp1b/exp4 standard)
+proj_hidden: 512
+traj_cumsum: true
+init_projector: outputs_swm_lora/exp4b_warmup_v3b/ckpt_step5250
+learning_rate: 1.0e-4          # exp1b's value at this batch size
+warmup_frac: 0.03
+max_grad_norm: 1.0
+val_every: 1000
+val_max_lists: 2000
+ckpt_every: 1000
+resume_every: 500
+seed: 0
+device: cuda
+wandb_project: swm-lora
+run_name: exp8b-v3cwp16-1p5m-b96
+out_dir: outputs_swm_lora/exp8b_full
