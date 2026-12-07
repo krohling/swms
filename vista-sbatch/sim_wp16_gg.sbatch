@@ -10,6 +10,8 @@
 # datagen_v3c_wp16.yaml as on m5, with the base policy on the CPU (device: cpu,
 # one thread per process) and MuJoCo rendering through EGL (a gg node has no
 # GPU, so this is Mesa's software renderer: the job prints GL_RENDERER).
+# The simulator is started through gl_first.py: started plainly it segfaults on
+# these nodes when it builds its environment (see that file).
 # NPROC processes share the node; each takes the next unclaimed shard of the
 # job's batches, so every core stays busy until the last shard.
 #   batch B = seeds B .. B+2699, shards of SH episodes
@@ -47,15 +49,20 @@ ctx.make_current()
 print("GL_RENDERER", GL.glGetString(GL.GL_RENDERER).decode(), "|",
       GL.glGetString(GL.GL_VERSION).decode(), flush=True)
 EOF
+SIM="$V/bin/python -X faulthandler swm-next/verifier/gl_first.py swm-next/verifier/datagen_v3c_sim.py --config $CFG"
+ERR="Error|ERROR|Traceback|assert|Fatal|Segmentation|Aborted|Killed"
+# the simulator itself, one episode outside every batch, before the node is filled:
+# the context check above passes in cases where the simulator still dies
+$SIM --episodes 1 --seed-start 990000 --out $LOGS/preflight.h5 > $LOGS/preflight.log 2>&1
+grep -q "^SIM_DONE" $LOGS/preflight.log || { grep -v -E "Warning|warnings.warn" $LOGS/preflight.log | tail -n 15; echo INIT_MISSING_SIM; exit 1; }
 # nproc reads OMP_NUM_THREADS (=1 above) as the core count unless it is taken out of its environment
 C=$(env -u OMP_NUM_THREADS -u OMP_THREAD_LIMIT nproc)
 [ $C -lt $NPROC ] && { echo "CORES_BOUND $C < $NPROC: running $C processes"; NPROC=$C; }
 echo "START $(date '+%m-%d %H:%M') node=$(hostname -s) cores=$C mem_gb=$(awk '/MemTotal/ {print int($2 / 1048576)}' /proc/meminfo) batches=$* nproc=$NPROC shard=$SH head=$(git rev-parse --short HEAD) gen=$(git hash-object swm-next/verifier/datagen_v3c_sim.py | cut -c1-10) cfg=$(git hash-object swm-next/configs/datagen_v3c_wp16.yaml | cut -c1-10)"
 
 sim_shard() {
-  $V/bin/python swm-next/verifier/datagen_v3c_sim.py --config $CFG \
-      --episodes $SH --seed-start $1 --out $2 2>&1 \
-      | grep --line-buffered -E "^\[|^SIM_DONE|Error|Traceback|assert"
+  $SIM --episodes $SH --seed-start $1 --out $2 2>&1 \
+      | grep --line-buffered -E "^\[|^SIM_DONE|$ERR"
 }
 
 worker() {
@@ -84,7 +91,7 @@ for j in $(seq 0 $((NPROC - 1))); do
 done
 # pace and memory, every 3 minutes (episodes = episode lines in this job's logs)
 ( while sleep 180; do
-    echo "PROGRESS $(date '+%m-%d %H:%M') episodes $(cat $LOGS/w*.log 2>/dev/null | grep -c '^\[') rss_max_mb $(ps -u $USER -o rss=,comm= | awk '$2 ~ /python/ {if ($1 > m) m = $1} END {print int(m / 1024)}') mem_avail_gb $(awk '/MemAvailable/ {print int($2 / 1048576)}' /proc/meminfo) load $(cut -d' ' -f1 /proc/loadavg) errors $(cat $LOGS/w*.log 2>/dev/null | grep -c -E 'Error|Traceback|SIM_SHARD_FAILED')"
+    echo "PROGRESS $(date '+%m-%d %H:%M') episodes $(cat $LOGS/w*.log 2>/dev/null | grep -c '^\[') rss_max_mb $(ps -u $USER -o rss=,comm= | awk '$2 ~ /python/ {if ($1 > m) m = $1} END {print int(m / 1024)}') mem_avail_gb $(awk '/MemAvailable/ {print int($2 / 1048576)}' /proc/meminfo) load $(cut -d' ' -f1 /proc/loadavg) errors $(cat $LOGS/w*.log 2>/dev/null | grep -c -E "$ERR|SIM_SHARD_FAILED")"
   done ) &
 MON=$!
 wait $pids
@@ -99,5 +106,5 @@ for B in "$@"; do
     echo "SIM_BATCH_INCOMPLETE $B shards $n of $((N / SH)) $(date '+%m-%d %H:%M')"; rc=1
   fi
 done
-echo "episodes $(cat $LOGS/w*.log 2>/dev/null | grep -c '^\[') errors $(cat $LOGS/w*.log 2>/dev/null | grep -c -E 'Error|Traceback|SIM_SHARD_FAILED')"
+echo "episodes $(cat $LOGS/w*.log 2>/dev/null | grep -c '^\[') errors $(cat $LOGS/w*.log 2>/dev/null | grep -c -E "$ERR|SIM_SHARD_FAILED")"
 exit $rc
