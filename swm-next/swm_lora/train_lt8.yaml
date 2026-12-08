@@ -1,0 +1,62 @@
+# LangTable run lt8 (Kevin 2026-12-07: "let's do 1.5M, 3M and 6M training runs
+# for the full proposal datasets for both OGB and LT"; Kevin 2026-12-08: the
+# 1.5M run takes the first 37 batches, the 3M run the first 74, the 6M run all
+# 147): lt6's recipe on the WHOLE-PROPOSAL LangTable set, batches 0-73 =
+# 3,699 units (b2_yellow_star_blue_cube_c0 parked as in the other sets),
+# 199,746 episodes, about 3.0M examples. Each picked plan of 16 actions is
+# executed in full (8 plans an episode, success read at 120 executed steps) and
+# labelled with the judge's answers on the real frame at its end; batches 0-19
+# start from the same episode seeds as the rewind and no-rewind sets.
+# The units (branch lt-whole-proposal: sim_lt_wp_gg, label_lt_wp, mv_lt_wp_gg;
+# a unit file exists only after VERIFY_PASS) live on Vista scratch, reached
+# through the link datasets_swm/lt_v1/lt_v1_wp -> $SCRATCH/swm-ltwp; a full
+# copy is on m5.
+# Changes vs train_lt6.yaml, nothing else:
+#   h5_paths         the 3,699 whole-proposal unit files (batch 0 has the
+#                    same basenames and episode seeds as lt6's, so
+#                    lt_v1_b0_split.json picks the same 270 val episodes; their
+#                    labels are whole-proposal labels, so val losses compare
+#                    with lt7's, lt8's and lt9's only)
+#   run_name, out_dir
+# total_steps 80367 as in lt6, so the checkpoint at step N here pairs
+# with lt6's at step N. The trajectory projector warm-starts from lt1's
+# warm-up pick, as every LangTable run does, so the arms share their start.
+model_id: Qwen/Qwen3-VL-8B-Instruct
+action_dim: 2                  # LangTable: planar end-effector deltas
+horizon: 16
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_targets: all-linear       # q/k/v/o + gate/up/down (~45M trainable)
+h5_paths:
+  - "datasets_swm/lt_v1/lt_v1_wp/units/b[0-9]_*_c[0-9].h5"
+  - "datasets_swm/lt_v1/lt_v1_wp/units/b[1-6][0-9]_*_c[0-9].h5"
+  - "datasets_swm/lt_v1/lt_v1_wp/units/b7[0-3]_*_c[0-9].h5"
+action_range:                  # union of the five base policies' action stats
+  min: [-0.03322795033454895, -0.03476471081376076]
+  max: [0.03466081991791725, 0.03485218435525894]
+questions: planner
+fixed_val_split: swm-next/swm_lora/splits/lt_v1_b0_split.json
+total_steps: 80367
+micro_cycles: 16
+accum_cycles: 6                # eff 96 examples/step
+learnable_scale: false         # fixed 1x tokens (exp1b/exp4 standard)
+proj_hidden: 512
+traj_cumsum: true
+init_projector: outputs_swm_lora/lt1_warmup/ckpt_step5000
+# ^ wu-lt1 (1173625 + 1173626, 6,000 steps) val-BCE argmin over saved ckpts:
+# 0.3435 @ 5000 (4000: 0.3449, 6000: 0.3471, 5250: 0.3474 — within noise).
+# Picked 2026-11-27 (see train_lt3.yaml).
+learning_rate: 1.0e-4          # exp1b's value at this batch size
+warmup_frac: 0.03
+max_grad_norm: 1.0
+val_every: 1000
+val_max_lists: 2000
+val_spread: true               # all five tasks, 268 of the 270 val episodes
+ckpt_every: 1000
+resume_every: 500
+seed: 0
+device: cuda
+wandb_project: swm-lora
+run_name: lt8-wp-x74-b96
+out_dir: outputs_swm_lora/lt8_full
