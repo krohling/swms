@@ -36,15 +36,20 @@ scores are fixed and do not touch the policy's observation buffer. They use
 datagen_lt.py's restore (flush_contacts, set_state, restore_state_native),
 applied once more before the pick runs. With it every proposal is rolled out
 from exactly the state the pick is then executed from (cand_exec[pick] is the
-entry's own oracle whenever the cycle executed all of its actions), and what
-a rollout returns does not depend on the rollouts before it: both hold bit
-for bit in check_log_cycles_restore_lt.py.
+entry's own oracle whenever the cycle executed all of its actions): bit for
+bit in check_log_cycles_restore_lt.py, 60 of 60 cycles on m5 and on LARG
+(aaronson). What a rollout returns does not depend on the rollouts before it
+on m5 (a repeated rollout is bit-identical in 60 of 60 cycles). On aaronson
+it is bit-identical in 58 of 60 and leaves the blocks at most 9.3e-05 mm
+apart in the other 2: the check exits 1 there (ROLLOUT_REPEAT_DIFFERS), and
+cand_exec / cand_oracle of a run on such a host are not exact to the bit.
 
 A logged run does not play the episode an unlogged run plays, not even on a
 host that replays an unlogged episode bit for bit (m5). The restore leaves
-the scene off by under a millionth of a millimetre after the first cycle (m5:
-blocks on the table 8e-07 mm, pusher body 2e-11 mm), a pixel of a later frame
-comes back different, and the base policy's proposals follow. A logged run is
+the scene off by under a millionth of a millimetre after the first cycle
+(blocks on the table 8e-07 mm, pusher body 2e-11 mm on m5; 3e-07 mm and
+3e-11 mm on aaronson), a pixel of a later frame comes back different, and the
+base policy's proposals follow. A logged run is
 another episode of the same closed loop (m5, random picks, 20 episodes: the
 same outcome in 20, the same episode in none; a second logged run repeats the
 first, 2 episodes of 2). No restore tried in check_log_cycles_restore_lt.py

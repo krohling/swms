@@ -28,8 +28,19 @@ Inside a rollout pass:
                   k - 1
 PICK_REPLAY_EXACT and ROLLOUT_REPEAT_EXACT are about the full pass: every
 proposal is rolled out from exactly the state the pick is then executed from,
-and what a rollout returns does not depend on the rollouts before it. The log
-needs both (exit 0 when both hold in every cycle, 1 otherwise).
+and what a rollout returns does not depend on the rollouts before it. Exit 0
+when both hold in every cycle, 1 otherwise.
+
+Measured 2026-12-09 with the defaults (60 cycles), cycles with an identical
+pick replay / an identical rollout repeat, and the largest difference on the
+blocks on the table in a repeat:
+           m5                        LARG aaronson
+  full     60 / 60                   60 / 58, 9.3e-05 mm
+  noflush  59 / 49, 1.5e-02 mm       59 / 50, 2.3e-04 mm
+  native   60 / 51, 1.5e-03 mm       59 / 54, 2.8e-03 mm
+So this script exits 1 on aaronson. The eval keeps the full restore: the only
+one with an exact pick replay on both hosts, and the one whose repeats differ
+least.
 
 Against the plain pass: the first (episode, cycle) whose state differs and by
 how much, the first whose frame differs, and how far apart the scenes are at
