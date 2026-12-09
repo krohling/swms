@@ -18,6 +18,7 @@
 #   swm  <checkout> <ckpt dir> - <task> <episodes> <seed_start>
 #   swmlt <checkout> <ckpt dir> - <task> <episodes> <seed_start>
 #   ltteacher <checkout> - -     <task> <episodes> <seed_start>
+#   cllt <checkout> <run> <step> <task> <episodes> <seed_start>
 # cl   = eval_closed_loop.py on <run>'s ckpt_step<step>, k=8, as the n=50 sweep.
 #        Result: <checkout>/experiments/<run>_larg/eval_cl_step<step>_<task>_k8.json
 #        for the first block (50 episodes from seed 6000); any other block adds
@@ -82,6 +83,14 @@
 #        after the last episode, and cannot resume: queue short seed blocks.
 #        Result: <checkout>/experiments/ltteacher_larg/teacher_k8_L48_<task>_s<seed_start>n<episodes>/
 #                mpc_lt_verifier_templadder_L48_k8.json
+# cllt = cl on LangTable (Kevin 2026-12-05: evaluate LangTable checkpoints as
+#        they land): eval_closed_loop_lt.py on <run>'s ckpt_step<step>, k=8,
+#        the trained SWM scoring 8 base-policy proposals on the teacher's
+#        ladder (no simulator rollout, no judge). <checkout> = swms-lttrain
+#        (branch lt-train); <task> as for swmlt; base policies and simulator
+#        as for swmlt and ltteacher. The script keeps finished episodes in
+#        <result>.partial.jsonl, so a job cut short resumes (delete its claim).
+#        Result: <checkout>/experiments/<run>_larg/eval_cl_step<step>_<task>_k8_s<seed_start>n<episodes>.json
 # <checkout> is a harness checkout under /scratch/cluster/krohling (swms-exp1 =
 # branch pointwise-k1 for exp4, swms-exp6 = exp6-v3b-x4 for exp6). Each job
 # runs from its own checkout with that checkout on PYTHONPATH. <task> is bg, by
@@ -263,6 +272,19 @@ job() {
     out=experiments/ltteacher_larg/teacher_k8_L48_${task}_s${seed0}n${eps}/mpc_lt_verifier_templadder_L48_k8.json
     return 0
   fi
+  if [ "$kind" = cllt ]; then
+    [ -n "$co" ] && [ -n "$(lt_combo_for "$task")" ] && is_num "$eps" && is_num "$seed0" && is_num "$step" || return 1
+    JW=$ROOT/$co
+    ltc=$(lt_combo_for "$task" | tr , _)
+    [ -f "$JW/swm-next/swm_lora/train_${run}.yaml" ] && [ -f "$JW/swm-next/swm_lora/eval_closed_loop_lt.py" ] \
+      && [ -f "$JW/swm-next/configs/verifier_mpc_lt_$ltc.yaml" ] \
+      && [ -f "$LTPOL/$ltc.pt" ] && [ -d "$LTSIM/language_table" ] || return 1
+    sweep_claim=""
+    ckpt=outputs_swm_lora/${run}_full/ckpt_step${step}
+    id=${run}_step${step}_${task}_s${seed0}n${eps}
+    out=experiments/${run}_larg/eval_cl_step${step}_${task}_k8_s${seed0}n${eps}.json
+    return 0
+  fi
   [ -n "$co" ] && [ -n "$(cfg_for "$task")" ] && is_num "$eps" && is_num "$seed0" || return 1
   JW=$ROOT/$co
   [ -f "$JW/$(cfg_for "$task")" ] && [ -f "$JW/ckpts/ogbench_base_diffusion/$(policy_for "$task").pt" ] || return 1
@@ -310,7 +332,7 @@ if [ "${1:-}" = --check ]; then
     job "$kind" "$co" "$run" "$step" "$task" "$eps" "$seed0" \
       || { echo "bad queue line: $kind $co $run $step $task $eps $seed0"; bad=1; continue; }
     state=todo
-    [ $kind = cl ] && ! staged && state=unstaged
+    { [ $kind = cl ] || [ $kind = cllt ]; } && ! staged && state=unstaged
     [ -d "$LOGDIR/claims/$id" ] && state=claimed
     [ -n "$sweep_claim" ] && [ -d "$sweep_claim" ] && state=claimed
     [ -f "$JW/$out" ] && state=done
@@ -334,7 +356,7 @@ while :; do
     [ -f "$JW/$out" ] && continue
     [ -d "$LOGDIR/claims/$id" ] && continue
     [ -n "$sweep_claim" ] && [ -d "$sweep_claim" ] && continue
-    if [ $kind = cl ] && ! staged; then waiting=1; continue; fi
+    if { [ $kind = cl ] || [ $kind = cllt ]; } && ! staged; then waiting=1; continue; fi
     mkdir "$LOGDIR/claims/$id" 2>/dev/null || continue
     pick=1; break
   done < "$Q"
@@ -346,7 +368,7 @@ while :; do
   claim=$LOGDIR/claims/$id
   echo "$HOST g$GPU $(date '+%m-%d %H:%M')" > $claim/owner
   log=$LOGDIR/$id.log
-  if [ $kind != swmlt ] && [ $kind != ltteacher ]; then
+  if [ $kind != swmlt ] && [ $kind != ltteacher ] && [ $kind != cllt ]; then
     cfg=$LOGDIR/cfg/${HOST}_g${GPU}_${task}.yaml
     sed "s/^device:.*/device: cuda/" "$JW/$(cfg_for "$task")" > $cfg
     grep -q "^device: cuda" $cfg || { echo "WORKER_FAILED $HOST g$GPU no device key in $cfg"; exit 2; }
@@ -358,6 +380,12 @@ while :; do
   if [ $kind = cl ]; then
     timeout 5h nice -n 10 $PY swm-next/swm_lora/eval_closed_loop.py \
       --ckpt $ckpt --config $cfg --train-config swm-next/swm_lora/train_${run}.yaml \
+      --episodes $eps --seed-start $seed0 --k 8 --out "$out" > "$log" 2>&1
+  elif [ $kind = cllt ]; then
+    PYTHONPATH=$LTSIM:$PYTHONPATH timeout 30h nice -n 10 $PY swm-next/swm_lora/eval_closed_loop_lt.py \
+      --ckpt $ckpt --config swm-next/configs/verifier_mpc_lt_$ltc.yaml \
+      --train-config swm-next/swm_lora/train_${run}.yaml \
+      --set device=cuda --set diffusion_path=$LTPOL/$ltc.pt \
       --episodes $eps --seed-start $seed0 --k 8 --out "$out" > "$log" 2>&1
   elif [ $kind = teacher ]; then
     timeout 8h nice -n 10 $PY swm-next/verifier/mpc.py --config $cfg \
