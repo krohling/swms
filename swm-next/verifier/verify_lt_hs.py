@@ -6,6 +6,20 @@ hindsight construction itself: the trajectory of cycle c is the first
 actions_per_cycle actions of the chunks picked at c .. c+span-1, and its end
 frame / state / truth are those of the boundary of cycle c+span.
 
+The block-jump check bounds how far a block moves between the starts of two
+consecutive cycles: 0.25 m, or the length of the pusher's commanded path over
+the cycle's executed actions plus 0.05 m where that is longer. The path is
+rebuilt from the stored commanded target at the cycle start (the peg columns
+of oracle_t) and the executed actions, the way the simulator steps it (target
++ action, clipped to the workspace), and it raises the limit only where it
+ends at the stored target of the next cycle start. The fixed 0.25 m was set
+for 2 executed actions a cycle; over a whole 16-action plan a real push can be
+longer. Measured 2026-12-09 on the whole-proposal set (7,349 units, 2,578,891
+transitions): the rebuilt target equals the stored one to 6e-8 m everywhere,
+no block that moves over 0.05 m gets more than 0.006 m further than the
+commanded path, and the four transitions over 0.25 m (0.254-0.310 m) have
+commanded paths of 0.417-0.466 m.
+
 --replay N also needs the simulator: the FIRST N episodes of the unit are run
 again in one fresh environment, in the order the generator ran them, with the
 stored executed actions (no policy, no judge, no restore) and every boundary
@@ -46,10 +60,31 @@ EXPECT = dict(  # dataset -> trailing shape after the cycle axis (None = vlen)
 REPLAY_POS_TOL = 1e-5      # m, a rerun from reset against the stored truth
 REWIND_SCENE_TOL = 1e-2    # m, cycle-0 scene against the rewind unit's
 FRAME_TOL = 4.0            # mean |re-render - stored JPEG| per channel, 0-255
+BLOCK_JUMP = 0.25          # m, a block coordinate between two cycle starts
+PATH_MARGIN = 0.05         # m, past the pusher's commanded path in the cycle
+PUSHER_TOL = 1e-5          # m, rebuilt commanded target against the stored one
+WORKSPACE = ((0.15, -0.3048), (0.6, 0.3048))   # language_table WORKSPACE_BOUNDS
 
 
 def blob_eq(a, b):
     return np.asarray(a, np.uint8).tobytes() == np.asarray(b, np.uint8).tobytes()
+
+
+def block_moves(ot, acts):
+    """Per pair of consecutive cycle starts: the largest change of a block
+    coordinate and its limit. ot (C, 8) is the truth at the cycle starts
+    (blocks in columns 0-3, the pusher's commanded target in 4-5), acts
+    (C, n, 2) the executed actions."""
+    t = ot[:-1, 4:6].astype(np.float64)
+    path = np.zeros(len(t))
+    for i in range(acts.shape[1]):
+        # language_table _step_robot_and_sim: target + action, clipped
+        t2 = np.clip(t + acts[:-1, i], *WORKSPACE)
+        path += np.linalg.norm(t2 - t, axis=1)
+        t = t2
+    known = np.abs(t - ot[1:, 4:6]).max(1) < PUSHER_TOL
+    limit = np.where(known, np.maximum(BLOCK_JUMP, path + PATH_MARGIN), BLOCK_JUMP)
+    return np.abs(np.diff(ot[:, :4], axis=0)).max(1), limit
 
 
 def main():
@@ -105,6 +140,7 @@ def main():
         picks = np.zeros(max(k, 1), np.int64)
         P, M, O_t, O_end, DONE = [], [], [], [], []
         struct_bad, value_bad, chain_bad = [], [], []
+        far = []      # block moves over BLOCK_JUMP that the commanded path allows
         frame_bytes = 0
         questions = set()
         names_ok = [n for n in want if n in h5]
@@ -189,8 +225,13 @@ def main():
                     and all(blob_eq(fe[c], ft[c + span]) for c in range(n_in))
                     and all(blob_eq(se[c], st[c + span]) for c in range(n_in))):
                 chain_bad.append(f"{name} end of c != start of c+span")
-            if C > 1 and np.abs(np.diff(ot[:, :4], axis=0)).max() > 0.25:
-                chain_bad.append(f"{name} block jump between cycles")
+            if C > 1:
+                move, limit = block_moves(ot, chunks[:, :n_exec, :2])
+                for c in np.nonzero(move > limit)[0][:1]:
+                    chain_bad.append(
+                        f"{name} block jump between cycles (c{c}: "
+                        f"{move[c]:.3f} m, limit {limit[c]:.3f} m)")
+                far += move[(move > BLOCK_JUMP) & (move <= limit)].tolist()
             if ((g["end_done"][:, 0] != (oe[:, 6] < DONE_DIST))
                     & (np.abs(oe[:, 6] - DONE_DIST) > EDGE)).any():
                 value_bad.append(f"{name} end_done vs end distance")
@@ -208,6 +249,10 @@ def main():
         rep(not struct_bad, "datasets and shapes", "; ".join(struct_bad[:3]))
         rep(not value_bad, "values", "; ".join(value_bad[:3]))
         rep(not chain_bad, "hindsight chain", "; ".join(chain_bad[:3]))
+        if far:
+            print(f"INFO block moves over {BLOCK_JUMP:g} m between cycle starts, "
+                  f"within the pusher's commanded path: {len(far)}, max "
+                  f"{max(far):.3f} m", flush=True)
         rep(len(questions) == 1, "one question pair per file",
             str(sorted(questions))[:160])
         if n_cyc:
@@ -229,7 +274,8 @@ def main():
                      success_rate=round(n_succ / max(len(have), 1), 4),
                      cycles=n_cyc, examples=2 * n_cyc,
                      cycles_per_episode=round(n_cyc / max(len(have), 1), 2),
-                     frame_kb_per_cycle=round(frame_bytes / max(n_cyc, 1) / 1024, 1))
+                     frame_kb_per_cycle=round(frame_bytes / max(n_cyc, 1) / 1024, 1),
+                     far_block_moves=len(far))
         if n_cyc and not struct_bad:
             P, M = np.concatenate(P), np.concatenate(M)
             O_t, O_end = np.concatenate(O_t), np.concatenate(O_end)
