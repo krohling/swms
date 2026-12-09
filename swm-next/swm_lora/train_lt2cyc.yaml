@@ -1,0 +1,25 @@
+# lt2 evaluated with the per-cycle log on (diagnostic, Kevin 2026-12-09: "Run
+# the pick analysis for LT" - how good are a student's picks in the states it
+# reaches itself, on the cycles where the 8 proposals differ?).
+#
+# NOT a training config. The LARG eval queue derives the config, the checkpoint
+# directory and the result directory from the run name and passes the eval no
+# other arguments, so the logged eval of lt2 gets a run name of its own:
+#   outputs_swm_lora/lt2cyc_full  ->  lt2's checkpoint directory (a link)
+#   experiments/lt2cyc_larg/      <-  results, kept apart from lt2's rows
+# Below are only the keys eval_closed_loop_lt.py reads, copied from
+# train_lt2.yaml (the architecture and the action range must match the
+# checkpoint being loaded), and the switch.
+model_id: Qwen/Qwen3-VL-8B-Instruct
+action_dim: 2
+horizon: 16
+lora_r: 16
+lora_alpha: 32
+lora_targets: all-linear
+action_range:
+  min: [-0.03322795033454895, -0.03476471081376076]
+  max: [0.03466081991791725, 0.03485218435525894]
+learnable_scale: false
+proj_hidden: 512
+traj_cumsum: true
+eval_log_cycles: true
